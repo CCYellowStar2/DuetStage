@@ -1,0 +1,25 @@
+cmake_minimum_required(VERSION 3.24)
+project(DuetStage LANGUAGES CXX)
+
+find_package(AnomalySDK CONFIG REQUIRED)
+include(FetchContent)
+set(JSON_BuildTests OFF)
+set(JSON_Install OFF)
+FetchContent_Declare(nlohmann_json
+    URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+    URL_HASH SHA256=d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_MakeAvailable(nlohmann_json)
+
+anomaly_add_plugin(duet_stage
+    SOURCES src/plugin.cpp CameraDirector/native.cpp
+    MANIFEST manifest.json
+    PACKAGE_NAME DuetStage)
+target_compile_features(duet_stage PRIVATE cxx_std_20)
+target_compile_options(duet_stage PRIVATE /utf-8)
+target_compile_definitions(duet_stage PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_link_libraries(duet_stage PRIVATE
+    nlohmann_json::nlohmann_json ole32 shell32 uuid user32 xaudio2)
+set_target_properties(duet_stage PROPERTIES
+    ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
+    PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/symbols")
