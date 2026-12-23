@@ -54,48 +54,39 @@
     },
     {
       "id": "anomaly.camera-control",
-      "minVersion": 1,
-      "optional": true
+      "minVersion": 1
     },
     {
       "id": "anomaly.core",
-      "minVersion": 1,
-      "optional": true
+      "minVersion": 1
     },
     {
       "id": "anomaly.game-lifecycle",
-      "minVersion": 1,
-      "optional": true
+      "minVersion": 1
     },
     {
       "id": "anomaly.profile",
-      "minVersion": 1,
-      "optional": true
+      "minVersion": 1
     },
     {
       "id": "anomaly.json",
-      "minVersion": 1,
-      "optional": true
+      "minVersion": 1
     },
     {
       "id": "anomaly.interop.signature",
-      "minVersion": 1,
-      "optional": true
+      "minVersion": 1
     },
     {
       "id": "anomaly.ue5.objects",
-      "minVersion": 1,
-      "optional": true
+      "minVersion": 1
     },
     {
       "id": "anomaly.ue5.names",
-      "minVersion": 2,
-      "optional": true
+      "minVersion": 2
     },
     {
       "id": "anomaly.ue5.framework",
-      "minVersion": 1,
-      "optional": true
+      "minVersion": 1
     },
     {
       "id": "anomaly.ue5.process-event",
@@ -104,13 +95,11 @@
     },
     {
       "id": "anomaly.nte.session",
-      "minVersion": 1,
-      "optional": true
+      "minVersion": 1
     },
     {
       "id": "anomaly.nte.player",
-      "minVersion": 1,
-      "optional": true
+      "minVersion": 1
     },
     {
       "id": "anomaly.input",

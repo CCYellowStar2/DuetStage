@@ -139,6 +139,7 @@ struct Camera {
     std::unique_ptr<Engine> engine;
     anomaly::plugins::CameraControl control;
     const AnomalyCoreServiceV1* core{};
+    const AnomalyUe5ObjectsServiceV1* objects{};
     const AnomalyNteSessionServiceV1* session{};
     const AnomalyNtePlayerServiceV1* player{};
     const AnomalyUe5NamesServiceV1* names{};
@@ -259,7 +260,8 @@ struct Camera {
     void Initialize(const AnomalyHostApiV1* host,const anomaly::sdk::Localizer& localizer) {
         const anomaly::sdk::Host api(host);
         core=api.Query<AnomalyCoreServiceV1>(ANOMALY_CORE_SERVICE_V1_ID).get();
-        auto objects=api.Query<AnomalyUe5ObjectsServiceV1>(ANOMALY_UE5_OBJECTS_SERVICE_V1_ID);
+        auto objectsRef=api.Query<AnomalyUe5ObjectsServiceV1>(ANOMALY_UE5_OBJECTS_SERVICE_V1_ID);
+        objects=objectsRef.get();
         auto framework=api.Query<AnomalyUe5FrameworkServiceV1>(ANOMALY_UE5_FRAMEWORK_SERVICE_V1_ID);
         names=api.Query<AnomalyUe5NamesServiceV1>(ANOMALY_UE5_NAMES_SERVICE_V1_ID,2).get();
         player=api.Query<AnomalyNtePlayerServiceV1>(ANOMALY_NTE_PLAYER_SERVICE_V1_ID).get();
@@ -269,7 +271,7 @@ struct Camera {
         if (!core || !core->read_memory || !core->write_memory || !objects || !framework ||
             !names || !player || !session || !lifecycle || !control.Initialize(host)) return;
         try {
-            auto backend=std::make_unique<Engine>(*core,*objects.get(),*names,*framework.get(),localizer);
+            auto backend=std::make_unique<Engine>(*core,*objects,*names,*framework.get(),localizer);
             backend->Initialize(host);
             engine=std::move(backend);
         } catch (const std::exception& e) { error=e.what(); }

@@ -1,5 +1,6 @@
 #include "library.hpp"
 #include "panel_frame.hpp"
+#include "wardrobe.hpp"
 #include "../common/outfit_labels.hpp"
 #include "audio_output.hpp"
 #include "../CameraDirector/file_picker.hpp"
@@ -44,6 +45,7 @@ struct Stage {
     sound::Frame lastSound;
     camera::Camera stageCamera;
     surface::Runtime surfaces;
+    wardrobe::Runtime wardrobe;
     Handle surfaceCall{};
     ipc::ModelRef surfaceModel{};
     size_t surfaceRole{};
@@ -2501,14 +2503,16 @@ struct Stage {
                     stageCamera.actors[surfaceRole]=*target;
             }
         }
-        if (clearing || settings.droplets.empty()) return amounts;
+        const bool wantSync=wardrobe.roles[0].pendingSync || wardrobe.roles[1].pendingSync;
+        if (clearing || (settings.droplets.empty() && !wantSync)) return amounts;
         const auto now=Clock::now();
         for (size_t i=0;i<amounts.size();++i) {
             const auto* model=Find(i ? partner : lead);
             if (!model || Pending(i)) continue;
             amounts[i]=DropletAmount(i);
+            const bool needActor=amounts[i]!=0 || wardrobe.roles[i].pendingSync;
             // Before the first motion import, resolve the selected Studio model independently.
-            if (!amounts[i] || stageCamera.actors[i].id || surfaceCall.id ||
+            if (!needActor || stageCamera.actors[i].id || surfaceCall.id ||
                 now<nextSurfaceQuery[i] || !ipc_service) continue;
             nextSurfaceQuery[i]=now+1s;
             surfaceRole=i;
@@ -2522,6 +2526,32 @@ struct Stage {
     }
     void UpdateSurfaces() {
         surfaces.Update(stageCamera,SurfaceAmounts());
+    }
+    void UpdateWardrobe() {
+        const bool clearing=job==Job::stopForClear || job==Job::clearing || refreshingAfterClear;
+        std::array<bool,2> enabled{};
+        for (size_t i=0;i<enabled.size();++i) {
+            const auto* model=Find(i ? partner : lead);
+            enabled[i]=!clearing && model!=nullptr;
+        }
+        wardrobe.Update(stageCamera,enabled,[&](size_t index,const wardrobe::SyncResult& res) {
+            const auto roleName=RoleName(index);
+            if (res.status==wardrobe::SyncStatus::Synced) {
+                const auto m=std::to_string(res.materials);
+                const auto s=std::to_string(res.sections);
+                const auto f=std::to_string(res.morphs);
+                message=localizer.Format("wardrobe.synced","Synced {0} outfit ({1} materials / {2} sections / {3} morphs)",
+                    std::array<std::string_view,4>{roleName,m,s,f});
+            } else if (res.status==wardrobe::SyncStatus::Unchanged) {
+                message=localizer.Format("wardrobe.unchanged","{0} outfit already matches the active player",
+                    std::array<std::string_view,1>{roleName});
+            } else if (res.status==wardrobe::SyncStatus::Mismatch) {
+                message=localizer.Text("wardrobe.mismatch","No loaded party character matches this outfit; switch to that character once before syncing");
+            } else {
+                message=localizer.Format("wardrobe.failed","Could not sync outfit: {0}",
+                    std::array<std::string_view,1>{res.detail});
+            }
+        });
     }
     void SurfacePanel(float width,auto& button,auto& slider,auto& text) {
         const auto key=SurfaceKey(editRole);
@@ -2885,7 +2915,7 @@ struct Stage {
             const auto name=RoleName(index);
             const auto label=index?localizer.Format("partner","Partner  {0}",std::array<std::string_view,1>{name}):
                                    localizer.Format("lead","Lead  {0}",std::array<std::string_view,1>{name});
-            const float roleWidth=(std::max)(95.f,columnWidth-42.f);
+            const float roleWidth=(std::max)(95.f,columnWidth-86.f);
             if (choice(label+(index?"###pickPartner":"###pickLead"),picking==index,roleWidth)) {
                 partEditor.reset();
                 picking=index;
@@ -2924,6 +2954,12 @@ struct Stage {
                         partEditor=index;
                         RequestParts(index);
                     }
+                }
+                same();
+                if (button(localizer.Text("wardrobe.sync","Sync outfit")+(index?"###partnerSyncOutfit":"###leadSyncOutfit"),
+                           live && !Pending(index) && wardrobe.ops.has_value(),84)) {
+                    wardrobe.RequestSync(index);
+                    message=localizer.Text("wardrobe.syncing","Syncing outfit from player...");
                 }
             }
         }
@@ -3353,12 +3389,14 @@ AnomalyStatusV1 ANOMALY_CALL Start(void* raw) noexcept {
     auto& stage=*static_cast<Stage*>(raw);
     stage.stageCamera.Start();
     stage.surfaces.Start(stage.stageCamera);
+    stage.wardrobe.Start(stage.stageCamera);
     try { stage.audioOutput.Start(); }
     catch (...) { stage.audioOutput.failed=true; }
     return anomaly::sdk::Ok();
 }
 AnomalyStatusV1 ANOMALY_CALL Stop(void* raw,uint32_t deadlineMs) noexcept {
     auto& c=*static_cast<Stage*>(raw);
+    c.wardrobe.Stop(c.stageCamera);
     c.surfaces.Stop(c.stageCamera);
     c.stageCamera.Stop();
     c.audioOutput.Stop();
@@ -3422,6 +3460,7 @@ void ANOMALY_CALL Update(void* raw,double delta_seconds) noexcept {
         stage.stageCamera.Update(stage.settings.cameraViews,delta_seconds);
         if (stage.stageCamera.inputPaused) stage.lastCameraInput={};
         stage.UpdateSurfaces();
+        stage.UpdateWardrobe();
     } catch (...) { /* Keep exceptions inside the plugin callback boundary. */ }
 }
 void ANOMALY_CALL Draw(void* raw,const AnomalyUiServiceV1* ui) noexcept {
