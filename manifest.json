@@ -5,7 +5,7 @@
   "description": "Place two Character Studio models and play paired Better Pose clips",
   "author": "CCYellowStar2",
   "license": "AGPL-3.0-only",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "entry": "plugin.dll",
   "api": {
     "major": 1,
