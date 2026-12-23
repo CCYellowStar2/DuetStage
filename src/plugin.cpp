@@ -911,6 +911,26 @@ struct Stage {
     const ipc::CatalogEntry* Choice(size_t index) const {
         return CatalogCharacter(settings.codes[index]);
     }
+    std::string CharacterLabel(std::string_view code,std::string_view name) const {
+        // Character Studio adds these labels in its UI, after exporting the raw IPC catalog.
+        if (name.empty()) name=code;
+        const std::array arguments{name};
+        if (code.find("046")!=code.npos)
+            return localizer.Format("label.protagonist_male","{0} (male protagonist)",arguments);
+        if (code.find("051")!=code.npos)
+            return localizer.Format("label.protagonist_female","{0} (female protagonist)",arguments);
+        return std::string(name);
+    }
+    std::string ModelLabel(const ipc::StudioModel& model) const {
+        const std::string_view label=model.label.data();
+        const auto it=modelCodes.find(model.id);
+        if (it==modelCodes.end()) return std::string(label);
+        const auto& code=it->second;
+        const auto suffix=" ["+code+"]";
+        if (label.ends_with(suffix))
+            return CharacterLabel(code,label.substr(0,label.size()-suffix.size()))+suffix;
+        return CharacterLabel(code,label);
+    }
     Cast SelectedCast() const {
         Cast cast{settings.codes,settings.fashions};
         for (size_t i=0;i<2;++i) {
@@ -929,7 +949,7 @@ struct Stage {
         for (size_t i=0;i<2;++i) {
             const auto* entry=CatalogCharacter(cast.codes[i]);
             if (i) label+="  ×  ";
-            label+=entry && entry->name[0]?entry->name.data():cast.codes[i];
+            label+=CharacterLabel(cast.codes[i],entry?entry->name.data():"");
             const auto& skin=cast.fashions[i];
             if (!skin.empty()) {
                 const auto prefix="Fashion_"+cast.codes[i]+"_";
@@ -1819,8 +1839,8 @@ struct Stage {
     }
     std::string RoleName(size_t index) {
         if (const auto* model=Find(index?partner:lead); model && !changeCharacter[index])
-            return "#"+std::to_string(model->id)+" "+model->label.data();
-        if (const auto* choice=Choice(index)) return choice->name[0]?choice->name.data():choice->code.data();
+            return "#"+std::to_string(model->id)+" "+ModelLabel(*model);
+        if (const auto* choice=Choice(index)) return CharacterLabel(choice->code.data(),choice->name.data());
         return localizer.Text("choose","Choose character");
     }
     void Choose(size_t index,uint64_t id,std::string code) {
@@ -2921,15 +2941,15 @@ struct Stage {
             if (button(localizer.Text("cancel","Cancel"))) picking.reset();
             if (!models.empty()) text(localizer.Text("existing","Models already on stage"));
             for (const auto& model:models) {
-                const std::string name=model.label.data();
+                const auto name=ModelLabel(model);
                 if (name.find(filter.data())==std::string::npos) continue;
                 if (button("#"+std::to_string(model.id)+" "+name)) Choose(index,model.id,{});
             }
             text(localizer.Text("catalog","Spawn a character"));
             size_t column=0;
             for (const auto& entry:catalog) {
-                const std::string name=entry.name[0]?entry.name.data():entry.code.data();
                 const std::string code=entry.code.data();
+                const auto name=CharacterLabel(code,entry.name.data());
                 if (name.find(filter.data())==std::string::npos && code.find(filter.data())==std::string::npos)
                     continue;
                 if (column++%3) same();

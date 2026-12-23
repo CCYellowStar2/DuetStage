@@ -191,6 +191,8 @@
     "choose": "点击选角色",
     "search": "搜索角色名或代号",
     "catalog": "从角色目录生成",
+    "label.protagonist_male": "{0}（男主）",
+    "label.protagonist_female": "{0}（女主）",
     "existing": "使用场上已有模型",
     "spawn.front": "前方生成",
     "spawn.here": "原地生成",
