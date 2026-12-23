@@ -2,7 +2,11 @@
 
 面向 [Anomaly](https://github.com/AnomalyNTE/Anomaly) 的 NTE 第三方插件。可在同一面板选择两名角色、时装和配件，调整站位、关节与表情，播放双人动作并控制镜头、声音和表面效果。
 
-## 在线安装
+## 安装插件
+
+请先准备 Windows x64 版 Anomaly，并启用支持双人舞台 IPC 的 BetterPose 和 CharacterStudio。接口要求见 [Anomaly PR #164](https://github.com/AnomalyNTE/Anomaly/pull/164)。
+
+### 在线安装
 
 在 Anomaly 的 **Plugins → 第三方插件** 中启用第三方插件，添加并勾选以下插件源，点击 **应用**。
 
@@ -12,20 +16,19 @@ https://raw.githubusercontent.com/CCYellowStar2/DuetStage/main/pluginmaster.json
 
 刷新 **可用** 列表，安装「双人舞台」，再到 **已安装** 启用。后续版本可在 **更新** 中查看。已手动安装同一版本的用户可以直接继续使用。
 
-## 从 v1.0.0 迁移
+### 手动安装
 
-v1.0.0 的插件 ID 为 `anomaly.duet-stage`。后续版本使用 `ccyellowstar2.duet-stage`，Anomaly 会将它识别为另一款插件。新版本发布后，先停用旧版，再从 **可用** 安装新版。订阅地址相同。
+从 [Releases](https://github.com/CCYellowStar2/DuetStage/releases) 下载插件 ZIP，将内容解压至 `Anomaly/plugins/DuetStage/`，确认目录下直接包含 `manifest.json` 和 `plugin.dll`。
 
-如需沿用原设置，请在退出游戏后将 `Anomaly/config/plugins/anomaly.duet-stage/config-duet-stage.settings.json` 复制到 `Anomaly/config/plugins/ccyellowstar2.duet-stage/`，目录不存在时先创建。若目标已有设置，请先确认要保留哪一份。启动游戏后只启用新版。
+## 下载并加载动作资源包
 
-## 依赖、手动安装与使用
+首次使用时需要单独下载动作库和配套音频。已有完整动作库的用户可以直接从第 2 步开始。
 
-1. 准备 Windows x64 版 Anomaly，启用支持双人舞台 IPC 的 BetterPose 和 CharacterStudio。接口变更见 [Anomaly PR #164](https://github.com/AnomalyNTE/Anomaly/pull/164)。旧版即使显示版本号 1.0.0，也可能缺少这些接口。
-2. 将插件 ZIP 的内容解压至 `Anomaly/plugins/DuetStage/`，确认目录下直接包含 `manifest.json` 和 `plugin.dll`。从开发版迁移时只保留一份插件。
-3. 打开双人舞台，选择动作库的 `library.json`，保留配套数据文件的相对路径。可选声音资源放在同级 `audio/` 目录。
-4. 选择主角、配角和动作，点击一键双人播放。
+1. [从网盘下载 DuetStage.7z（约 463 MiB）](https://pan.ccyacg.xyz/DuetStage.7z)，完整解压到方便长期存放的目录。
+2. 在游戏中打开双人舞台，进入 **站位与文件 → 选择动作库…**，选中解压后的 `DuetStage/library.json`。
+3. 加载完成后，在 **动作库** 中选择动作，选好主控和配角，点击 **一键双人播放**。
 
-动作库、音频、游戏资源和两个后台插件需另行准备。
+请将 `.bin` 文件和 `audio/` 文件夹保留在 `library.json` 同级目录。插件会自动加载配套音频。移动资源目录后，重新选择 `library.json` 即可。
 
 ## 从源码构建
 

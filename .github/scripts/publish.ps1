@@ -40,9 +40,7 @@ if ($tag -notin $releases.tagName) {
 
 https://raw.githubusercontent.com/CCYellowStar2/DuetStage/main/pluginmaster.json
 
-需要支持双人舞台 IPC 的 BetterPose 与 CharacterStudio，动作库和音频需另行准备。
-
-从 v1.0.0 升级时，请先停用旧插件 anomaly.duet-stage，再从「可用」安装 ccyellowstar2.duet-stage。保留原设置的方法见仓库 README 的迁移说明。
+需要支持双人舞台 IPC 的 BetterPose 与 CharacterStudio。动作资源包下载链接和加载步骤见[仓库 README](https://github.com/CCYellowStar2/DuetStage#下载并加载动作资源包)。
 '@
     $notes | gh release create $tag --draft --verify-tag --title "双人舞台 $tag" --notes-file -
 }
