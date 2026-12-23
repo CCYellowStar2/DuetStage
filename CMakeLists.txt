@@ -24,7 +24,10 @@ anomaly_add_plugin(duet_stage
     PACKAGE_NAME DuetStage)
 target_compile_features(duet_stage PRIVATE cxx_std_20)
 target_compile_options(duet_stage PRIVATE /utf-8)
-target_compile_definitions(duet_stage PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/manifest.json")
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/manifest.json" manifest)
+string(JSON duet_version GET "${manifest}" version)
+target_compile_definitions(duet_stage PRIVATE DUET_STAGE_VERSION="${duet_version}" WIN32_LEAN_AND_MEAN NOMINMAX)
 target_link_libraries(duet_stage PRIVATE
     nlohmann_json::nlohmann_json ole32 shell32 uuid user32 xaudio2)
 set_target_properties(duet_stage PROPERTIES

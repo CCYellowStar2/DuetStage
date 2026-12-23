@@ -1,0 +1,99 @@
+name: Release DuetStage
+run-name: ${{ inputs.dry_run && '试运行' || '发布' }} DuetStage v${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '新版本号，例如 1.0.1'
+        type: string
+        required: true
+      dry_run:
+        description: '仅试运行，生成测试包'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: duet-stage-release
+  cancel-in-progress: false
+
+env:
+  RELEASE_VERSION: ${{ inputs.version }}
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && github.repository == 'CCYellowStar2/DuetStage'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    outputs:
+      artifact: ${{ steps.prepare.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Check version and resolve pinned SDK
+        id: prepare
+        shell: pwsh
+        run: |
+          ./.github/scripts/set-version.ps1 -Version $env:RELEASE_VERSION
+          $revision = (Get-Content deps.lock.json -Raw | ConvertFrom-Json).revision
+          if ($revision -notmatch '^[0-9a-f]{40}$') { throw 'Invalid upstream commit' }
+          "revision=$revision" >> $env:GITHUB_OUTPUT
+          "artifact=DuetStage-$env:RELEASE_VERSION-$env:GITHUB_RUN_ATTEMPT" >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: AnomalyNTE/Anomaly
+          ref: ${{ steps.prepare.outputs.revision }}
+          path: build/upstream
+          persist-credentials: false
+      - name: Build Anomaly package tool
+        working-directory: build/upstream
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake --preset windows-vs2022 -DANOMALY_BUILD_BUILTIN_PLUGINS=OFF -DANOMALY_BUILD_SDK_EXAMPLES=OFF
+          cmake --build --preset windows-relwithdebinfo --target anomaly-plugin
+      - name: Build, validate and pack
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DANOMALY_SOURCE_DIR=$PWD/build/upstream"
+          cmake --build build --config Release --target duet_stage --parallel 4
+          ./package.ps1 -PluginTool "$PWD/build/upstream/.build/windows-vs2022/bin/RelWithDebInfo/anomaly-plugin.exe"
+          ./.github/scripts/verify-package.ps1 -Version $env:RELEASE_VERSION -Archive "dist/anomaly.duet-stage-$env:RELEASE_VERSION.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.prepare.outputs.artifact }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Rehearse version and index commit
+        if: inputs.dry_run
+        shell: pwsh
+        run: |
+          git restore -- manifest.json
+          ./.github/scripts/publish.ps1 -Version $env:RELEASE_VERSION -DryRun
+
+  publish:
+    needs: build
+    if: "!inputs.dry_run"
+    runs-on: windows-2022
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: dist
+      - name: Publish and verify public download before updating main
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./.github/scripts/publish.ps1 -Version $env:RELEASE_VERSION
