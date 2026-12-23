@@ -12,6 +12,7 @@
 #include <fstream>
 #include <numbers>
 #include <map>
+#include <set>
 #include <vector>
 #include <stdexcept>
 #include <string>
@@ -157,6 +158,8 @@ struct Cast {
 };
 
 struct SettingsData {
+    using Skin = std::array<std::string,2>; // character and fashion, empty fashion means default
+    std::set<Skin> boneFaces;
     Layout layout;
     sound::Settings audio;
     std::map<std::string,int> droplets;
@@ -199,6 +202,8 @@ struct Settings : SettingsData {
         "mode":{"type":"integer","minimum":0,"maximum":2},
         "layoutKey":{"type":"string","maxLength":256},
         "parts":{"type":"object","maxProperties":2048,"additionalProperties":{"type":"boolean"}},
+        "boneFaces":{"type":"array","maxItems":1024,"items":{"type":"array","minItems":2,"maxItems":2,
+            "items":{"type":"string","maxLength":127}}},
         "surfaces":{"type":"array","maxItems":512,"items":{
             "type":"object","additionalProperties":false,"required":["key","levels"],
             "properties":{"key":{"type":"string","maxLength":128},"levels":{
@@ -303,6 +308,8 @@ struct Settings : SettingsData {
         for (const auto& cast:casts)
             data["casts"].push_back({{"codes",cast.codes},{"fashions",cast.fashions}});
         if (!parts.empty()) data["parts"]=parts;
+        if (boneFaces.size()>1024) return false;
+        if (!boneFaces.empty()) data["boneFaces"]=boneFaces;
         // Keep the v1 configuration readable by existing hosts.
         for (const auto& [key,amount]:droplets)
             data["surfaces"].push_back({{"key",key},{"levels",{0,amount,0,0}}});
@@ -319,6 +326,13 @@ struct Settings : SettingsData {
 };
 
 inline bool SettingsData::Decode(const Json& doc) {
+    if (doc.contains("boneFaces")) {
+        for (const auto& row:doc.at("boneFaces")) {
+            const auto skin=row.get<Skin>();
+            if (skin[0].empty() || skin[0].size()>=64 || skin[1].size()>=128) return false;
+            boneFaces.insert(skin);
+        }
+    }
     if (doc.contains("casts")) {
         for (const auto& row:doc.at("casts")) {
             Cast cast;

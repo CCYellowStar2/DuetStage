@@ -19,7 +19,7 @@ using FilePicker = camera_director::FilePicker;
 enum class LibraryTab { All, Recent, Favorites };
 enum class Job {
     idle, clearing, stopForClear, pickingFile, loadingLibrary, stopForLibrary, files, stopForChange, checkCast, stopForCast, catalog, models, restore, fashions, parts, spawn, spawned, anchor, origin, place, verify,
-    handoff, actor, select, import, poll, ground, tuning, timeline, playback, playbackStatus, status
+    handoff, actor, select, import, poll, ground, faceMode, tuning, timeline, playback, playbackStatus, status
 };
 struct Reply {
     uint32_t code{};
@@ -121,6 +121,8 @@ struct Stage {
     };
     std::optional<FaceReply> faceReply;
     std::optional<ipc::FaceStatus> faceStatus;
+    std::optional<SettingsData::Skin> toggledSkin;
+    bool faceModeUnavailable{};
     bool faceUnavailable{};
     Clock::time_point nextAnimationTuning{};
     bool tuningPage{}, expressionPage{}, tuningDirty{};
@@ -589,6 +591,60 @@ struct Stage {
         result.success=!status.code && ipc::Read(data,result.controls);
         std::lock_guard lock(stage.mutex);
         stage.faceReply=result;
+    }
+    SettingsData::Skin FaceSkin(size_t index) const {
+        const auto id=index?partner:lead;
+        const auto code=modelCodes.find(id);
+        const auto fashion=modelFashions.find(id);
+        if (code==modelCodes.end() || fashion==modelFashions.end()) return {};
+        return {code->second,fashion->second};
+    }
+    void BeginTuning() {
+        Submit(Job::tuning,ipc::kTuning,ipc::TuningRequest{trackRequests,ActiveTuning(Clock::now())});
+    }
+    void SetFaceMode(std::optional<SettingsData::Skin> toggle={}) {
+        ipc::FaceModeRequest request{trackRequests};
+        for (size_t i=0;i<2;++i) {
+            const auto skin=FaceSkin(i);
+            bool enabled=settings.boneFaces.contains(skin);
+            if (toggle && *toggle==skin) enabled=!enabled;
+            request.bones_only[i]=enabled;
+        }
+        if (!toggle && !request.bones_only[0] && !request.bones_only[1]) {
+            faceModeUnavailable=false;
+            BeginTuning();
+            return;
+        }
+        toggledSkin=std::move(toggle);
+        faceReceipts={}; // Ignore status responses sent before this change.
+        job=Job::faceMode;
+        const auto selector=ipc::kFaceMode.Selector();
+        if (!Succeeded(ipc_service->invoke_async(ipc_service->user,&selector,
+                {reinterpret_cast<const uint8_t*>(&request),sizeof(request)},Done,this,&call)))
+            CompleteFaceMode(nullptr);
+    }
+    void CompleteFaceMode(const ipc::FaceStatus* result) {
+        faceModeUnavailable=!result;
+        if (result) {
+            faceActors=stageCamera.actors;
+            faceStatus=*result;
+            faceUnavailable=false;
+            nextFaceQuery={};
+        }
+        if (!toggledSkin) {
+            // Older providers can still play with their native-first routing.
+            BeginTuning();
+            return;
+        }
+        const auto skin=*toggledSkin;
+        toggledSkin.reset();
+        if (!result) {
+            Finish(ProviderMessage(false));
+            return;
+        }
+        if (!settings.boneFaces.erase(skin)) settings.boneFaces.insert(skin);
+        tuningDirty=true;
+        Finish(settings.Save()?std::string{}:localizer.Text("error.save","Could not queue settings"));
     }
     void CheckFaces() {
         if (faceCall.id) {
@@ -1377,6 +1433,12 @@ struct Stage {
     }
     void Receive(Reply result) {
         call = {};
+        if (job==Job::faceMode) {
+            ipc::FaceStatus controls{};
+            const bool ok=!result.code && ipc::Read({result.bytes.data(),result.length},controls);
+            CompleteFaceMode(ok?&controls:nullptr);
+            return;
+        }
         if (job==Job::stopForClear) {
             if (!result.code) status.playing=0;
             Send(Job::clearing,ipc::kClearOwned);
@@ -1719,7 +1781,7 @@ struct Stage {
             feedback={};
             tuningDirty=false;
             nextFeedback=Clock::now()+60ms;
-            Submit(Job::tuning,ipc::kTuning,ipc::TuningRequest{trackRequests,ActiveTuning(Clock::now())});
+            SetFaceMode();
             return;
         }
         if (job==Job::tuning) {
@@ -2253,6 +2315,18 @@ struct Stage {
             return;
         }
         const auto code=CharacterCode(editRole);
+        const auto skin=FaceSkin(editRole);
+        const bool forced=settings.boneFaces.contains(skin);
+        const auto mode=forced ? localizer.Text("expression.bones.on","Force bone simulation (on)")
+                               : localizer.Text("expression.bones.off","Force bone simulation (off)");
+        if (choice(mode+"###bone-mode",forced,220,28,!skin[0].empty() && (forced || settings.boneFaces.size()<1024))) {
+            SetFaceMode(skin);
+            return;
+        }
+        if (faceModeUnavailable)
+            text(localizer.Text("expression.bones.unavailable","Bone mode unavailable. Update Better Pose and reload the duet."));
+        else if (forced)
+            text(localizer.Text("expression.bones.scope","This outfit uses bone controls only"));
         const bool local=HasExpressionOverride(editRole);
         const bool global=settings.characterExpressions.contains(code);
         if (button(localizer.Text("expression.global","Save character default"),!code.empty()))
