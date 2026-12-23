@@ -106,7 +106,7 @@
     "camera.reset": "重置当前视角",
     "camera.input": "无法接管移动按键，请检查快捷键冲突后重试",
     "camera.held": "请先松开 WASD，再进入自由镜头",
-    "camera.keys": "WASD 沿当前镜头方向移动，按住 Shift 加速，收起宿主菜单后退出自由镜头",
+    "camera.keys": "WASD 移动镜头，按住 Shift 加速。隐藏界面时保留当前视角，暂停镜头操控",
     "camera.mouse": "在面板外按住右键拖动转向，按住中键拖动平移，滚轮调节视野",
     "page.sound": "语音与音效",
     "sound.files": "动作库 audio 目录已加载 {0}/9 个 WAV 文件",

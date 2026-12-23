@@ -2667,7 +2667,7 @@ struct Stage {
         }
         if (button(localizer.Text("camera.reset","Reset this view"))) view=camera::defaults[slot];
         if (cam.mode==camera::Mode::Free)
-            text(localizer.Text("camera.keys","WASD moves along the camera view. Hold Shift to speed up. Closing the host menu exits free camera"));
+            text(localizer.Text("camera.keys","WASD moves the camera. Hold Shift to speed up. Hiding the interface keeps the current view and pauses camera controls."));
         text(localizer.Text("camera.mouse","Outside the panel, drag right to turn, drag middle to pan, and scroll to change FOV"));
         if (view.Persistent(cam.mode)!=previous.Persistent(cam.mode) && !settings.Save()) {
             view=previous;
@@ -3389,10 +3389,12 @@ void ANOMALY_CALL Update(void* raw,double delta_seconds) noexcept {
             stage.stageCamera.Select(camera::Mode::Game);
         }
         if (stage.opened) stage.Tick();
-        if (input.requested) {
-            if (input.revision!=stage.panelRevision) input.edits.clear();
+        if (input.windowOpen) {
             stage.stageCamera.typing=input.typing;
             stage.ProcessCameraMouse(input.captured);
+        }
+        if (input.requested) {
+            if (input.revision!=stage.panelRevision) input.edits.clear();
             auto frame=std::make_shared<PanelFrame>();
             const bool clicked=std::any_of(input.edits.begin(),input.edits.end(),[](const PanelEdit& edit) {
                 return edit.kind==Widget::button || edit.kind==Widget::choice;
@@ -3435,15 +3437,17 @@ void ANOMALY_CALL Draw(void* raw,const AnomalyUiServiceV1* ui) noexcept {
         int open=1;
         anomaly::sdk::UiWindow window(ui,c.localizer.Text("window.title","Duet Stage"),&open);
         PanelInput input;
+        input.windowOpen=open!=0;
         input.close=!open;
+        // A collapsed window still participates in input capture, even without a body.
+        if (open && ui->struct_size>=offsetof(AnomalyUiServiceV1,frame_state)+sizeof(ui->frame_state) && ui->frame_state) {
+            const auto flags=ui->frame_state(ui->user);
+            input.typing=flags&ANOMALY_UI_FRAME_V1_WANT_TEXT_INPUT;
+            input.captured=flags&ANOMALY_UI_FRAME_V1_WANT_CAPTURE_MOUSE;
+        }
         if (window && open) {
             input.requested=true;
             if (ui->get_window_size) ui->get_window_size(ui->user,&input.width,&input.height);
-            if (ui->struct_size>=offsetof(AnomalyUiServiceV1,frame_state)+sizeof(ui->frame_state) && ui->frame_state) {
-                const auto flags=ui->frame_state(ui->user);
-                input.typing=flags&ANOMALY_UI_FRAME_V1_WANT_TEXT_INPUT;
-                input.captured=flags&ANOMALY_UI_FRAME_V1_WANT_CAPTURE_MOUSE;
-            }
             std::shared_ptr<const PanelFrame> frame;
             {
                 std::lock_guard lock(c.panel.mutex);

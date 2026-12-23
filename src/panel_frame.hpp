@@ -34,7 +34,7 @@ struct PanelEdit {
 
 struct PanelInput {
     float width{760}, height{710};
-    bool requested{}, close{}, typing{}, captured{};
+    bool requested{}, windowOpen{}, close{}, typing{}, captured{};
     std::uint64_t revision{};
     std::vector<PanelEdit> edits;
 };

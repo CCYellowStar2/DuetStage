@@ -151,7 +151,6 @@ struct Camera {
     Pose freeBase{};
     bool enteringFree{};
     bool inputPaused{};
-    ULONGLONG captureDeadline{};
     static bool GameFocused() noexcept {
         DWORD pid{};
         GetWindowThreadProcessId(GetForegroundWindow(),&pid);
@@ -400,7 +399,6 @@ struct Camera {
     static void ANOMALY_CALL ReservedKey(void*,Handle,const AnomalyInputSnapshotV1*) noexcept {}
     void ReleaseKeys() noexcept {
         inputPaused=false;
-        captureDeadline=0;
         for (const auto key:reservedKeys) input->release_hotkey(input->user,key);
         reservedKeys.clear();
     }
@@ -445,29 +443,24 @@ struct Camera {
             core->log(core->user,ANOMALY_CORE_LOG_LEVEL_V1_INFO,StringView("Duet free camera: WASD and Shift+WASD reserved"));
         return true;
     }
-    bool FreeInput(AnomalyInputSnapshotV1& sample,bool focused,ULONGLONG now) {
-        // Keep renewing the camera while the host resets input on focus loss.
+    bool FreeInput(AnomalyInputSnapshotV1& sample,bool focused) {
         if (!focused) {
             inputPaused=true;
-            captureDeadline=0;
             sample={sizeof(sample)};
             return true;
         }
         const bool available=input && input->snapshot && Succeeded(input->snapshot(input->user,&sample));
         if (!available || !(sample.capture_flags&ANOMALY_INPUT_CAPTURE_V1_MOUSE)) {
-            // The focus event and the next captured frame can arrive on different ticks.
+            // Del hides the overlay and returns input to the game. Keep the view
+            // while capture is off, since the host only reserves WASD with its UI open.
             if (live.actor.id) {
-                if (!captureDeadline) captureDeadline=now+250;
-                if (now<captureDeadline) {
-                    inputPaused=true;
-                    sample={sizeof(sample)};
-                    return true;
-                }
+                inputPaused=true;
+                sample={sizeof(sample)};
+                return true;
             }
             Fail(available ? State::Idle : State::InputUnavailable);
             return false;
         }
-        captureDeadline=0;
         if (inputPaused) {
             inputPaused=false;
             sample={sizeof(sample)};
@@ -555,7 +548,7 @@ struct Camera {
             Pose pose;
             if (mode==Mode::Free) {
                 AnomalyInputSnapshotV1 sample{sizeof(sample)};
-                if (!FreeInput(sample,GameFocused(),GetTickCount64())) return;
+                if (!FreeInput(sample,GameFocused())) return;
                 pose=FreePose(freeBase,view);
                 MoveFree(sample,pose,seconds);
             } else {
