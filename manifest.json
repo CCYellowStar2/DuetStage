@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "id": "anomaly.duet-stage",
+  "id": "ccyellowstar2.duet-stage",
   "name": "Duet Stage",
   "description": "Place two Character Studio models and play paired Better Pose clips",
   "author": "CCYellowStar2",

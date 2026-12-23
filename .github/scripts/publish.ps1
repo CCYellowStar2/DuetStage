@@ -4,7 +4,8 @@ $PSNativeCommandUseErrorActionPreference = $true
 
 ./.github/scripts/set-version.ps1 -Version $Version
 $tag = "v$Version"
-$archive = "anomaly.duet-stage-$Version.zip"
+$id = (Get-Content manifest.json -Raw | ConvertFrom-Json).id
+$archive = "$id-$Version.zip"
 ./.github/scripts/verify-package.ps1 -Version $Version -Archive "dist/$archive"
 Copy-Item dist/pluginmaster.json pluginmaster.json
 git config user.name 'github-actions[bot]'
@@ -40,6 +41,8 @@ if ($tag -notin $releases.tagName) {
 https://raw.githubusercontent.com/CCYellowStar2/DuetStage/main/pluginmaster.json
 
 需要支持双人舞台 IPC 的 BetterPose 与 CharacterStudio，动作库和音频需另行准备。
+
+从 v1.0.0 升级时，请先停用旧插件 anomaly.duet-stage，再从「可用」安装 ccyellowstar2.duet-stage。保留原设置的方法见仓库 README 的迁移说明。
 '@
     $notes | gh release create $tag --draft --verify-tag --title "双人舞台 $tag" --notes-file -
 }

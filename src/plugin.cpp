@@ -3366,7 +3366,7 @@ ANOMALY_SDK_EXPORT AnomalyStatusV1 ANOMALY_CALL AnomalyPluginEntryV1(AnomalyPlug
     using namespace duet_stage;
     if (!out || out->struct_size<sizeof(*out)) return {ANOMALY_STATUS_V1_INVALID_ARGUMENT};
     *out={sizeof(*out),ANOMALY_PLUGIN_API_V1_MAJOR,ANOMALY_PLUGIN_API_V1_MINOR,
-          StringView("anomaly.duet-stage"),StringView("Duet Stage"),StringView("CCYellowStar2"),
+          StringView(DUET_STAGE_ID),StringView("Duet Stage"),StringView("CCYellowStar2"),
           StringView(DUET_STAGE_VERSION),Load,Start,Stop,Unload,Update,Draw};
     return anomaly::sdk::Ok();
 }
