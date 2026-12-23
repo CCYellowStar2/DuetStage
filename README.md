@@ -2,7 +2,17 @@
 
 面向 [Anomaly](https://github.com/AnomalyNTE/Anomaly) 的 NTE 第三方插件。可在同一面板选择两名角色、时装和配件，调整站位、关节与表情，播放双人动作并控制镜头、声音和表面效果。
 
-## 安装与使用
+## 在线安装
+
+在 Anomaly 的 **Plugins → 第三方插件** 中启用第三方插件，添加并勾选以下插件源，点击 **应用**。
+
+```text
+https://raw.githubusercontent.com/CCYellowStar2/DuetStage/main/pluginmaster.json
+```
+
+刷新 **可用** 列表，安装「双人舞台」，再到 **已安装** 启用。后续版本可在 **更新** 中查看。已手动安装同一版本的用户可以直接继续使用。
+
+## 依赖、手动安装与使用
 
 1. 准备 Windows x64 版 Anomaly，启用支持双人舞台 IPC 的 BetterPose 和 CharacterStudio。接口变更见 [Anomaly PR #164](https://github.com/AnomalyNTE/Anomaly/pull/164)。旧版即使显示版本号 1.0.0，也可能缺少这些接口。
 2. 将插件 ZIP 的内容解压至 `Anomaly/plugins/DuetStage/`，确认目录下直接包含 `manifest.json` 和 `plugin.dll`。插件 ID 为 `anomaly.duet-stage`，从开发版迁移时只保留一份插件。
