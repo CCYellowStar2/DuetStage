@@ -1,0 +1,99 @@
+name: Sync Anomaly dependencies
+
+on:
+  schedule:
+    - cron: '23 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-anomaly-deps
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 15
+    outputs:
+      revision: ${{ steps.sync.outputs.revision }}
+      changed: ${{ steps.sync.outputs.changed }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: AnomalyNTE/Anomaly
+          ref: main
+          path: build/upstream
+          persist-credentials: false
+          sparse-checkout: |
+            plugins/common
+            plugins/CameraDirector
+            include/anomaly/sdk
+            cmake/sdk
+      - name: Compare pinned dependencies
+        id: sync
+        shell: pwsh
+        run: |
+          ./sync-deps.ps1 -Upstream build/upstream
+          $revision = git -C build/upstream rev-parse HEAD
+          $changed = [bool](git status --porcelain -- deps.lock.json common CameraDirector)
+          "revision=$revision" >> $env:GITHUB_OUTPUT
+          "changed=$changed" >> $env:GITHUB_OUTPUT
+          git diff --stat -- deps.lock.json common CameraDirector
+      - name: Compile with the upstream SDK
+        if: steps.sync.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake -S . -B build-ci -G "Visual Studio 17 2022" -A x64 "-DANOMALY_SOURCE_DIR=$PWD/build/upstream"
+          cmake --build build-ci --config Release --target duet_stage --parallel 4
+          foreach ($file in 'plugin.dll','manifest.json','locales/zh-CN.json','profile/compatibility.profile.json') {
+            if (!(Test-Path "build-ci/package/DuetStage/$file")) { throw "Missing $file" }
+          }
+
+  propose:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: windows-2022
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: AnomalyNTE/Anomaly
+          ref: ${{ needs.check.outputs.revision }}
+          path: build/upstream
+          persist-credentials: false
+          sparse-checkout: |
+            plugins/common
+            plugins/CameraDirector
+      - name: Reproduce the tested snapshot and summarize IPC changes
+        shell: pwsh
+        run: |
+          $report = ./sync-deps.ps1 -Upstream build/upstream 3>&1 6>&1
+          "上游提交 AnomalyNTE/Anomaly@${{ needs.check.outputs.revision }}" > build/report.md
+          "" >> build/report.md
+          $report | ForEach-Object { "- $_" } >> build/report.md
+          "" >> build/report.md
+          "Windows x64 Release 已编译通过。合并前请核对 IPC 字段、端点版本以及两个后台插件的兼容性。" >> build/report.md
+      - uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7
+        with:
+          base: main
+          branch: automation/anomaly-deps
+          title: '同步 Anomaly 公共依赖'
+          commit-message: 'chore: sync Anomaly dependencies'
+          body-path: build/report.md
+          add-paths: |
+            deps.lock.json
+            common
+            CameraDirector
