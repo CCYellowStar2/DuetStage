@@ -32,6 +32,21 @@ cmake --build build --config Release --target duet_stage
 
 构建产物在 `build/package/DuetStage/`。首次配置会下载 nlohmann/json 3.11.3。离线构建可传入 `-DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON=<本地依赖源码目录>`。
 
+## 同步 Anomaly 公共依赖
+
+使用 Git 和 PowerShell 7.4+。默认读取 Anomaly 官方仓库的 main 分支，缓存位于 `build/anomaly-upstream.git`。
+
+```powershell
+./sync-deps.ps1 -Check
+./sync-deps.ps1
+```
+
+第一条只显示差异，第二条同步文件并更新 `deps.lock.json`。可加 `-Upstream C:/src/Anomaly` 读取本地仓库 HEAD。脚本按 Git 提交读取文件，工作区中未提交的内容不会被带入。目标文件有本地改动且与新旧快照都不符时，同步会停止。
+
+锁文件记录上游提交、11 份源码的 Git 对象 ID 和 SDK 目录版本。来自 PR #164 的文件在进入 main 前保留当前快照，进入后逐个转为跟踪 main。IPC 头文件或表情通道变化会提示复核，并尽量列出变化的声明。合并前需人工确认字段顺序、端点编号和后台插件版本。
+
+GitHub Actions 每周一 UTC 02:23 检查。检测到变化后，使用上游 SDK 编译 Windows x64 Release，通过后创建或更新待审核的 PR。手动运行 **Sync Anomaly dependencies** 可强制验证构建。构建失败时查看 Actions 日志。插件发布与依赖审核分开进行。
+
 ## 生成分发包
 
 使用 PowerShell 7 和从 Anomaly 源码构建的开发工具。

@@ -1,0 +1,32 @@
+{
+  "upstream": "AnomalyNTE/Anomaly",
+  "revision": "ab5376648813e1f1f76a442e4a71a36c27ffb36c",
+  "sdk": {
+    "include/anomaly/sdk": "0268700cf78e4cbf2741f93eaf42b78e5726956a",
+    "cmake/sdk": "3539203df20676bf252fd14b970dab153f2a0fed"
+  },
+  "pending": {
+    "pull": 164,
+    "revision": "63e7cd26e33783b8d84f1924ab193f4e9b013d86",
+    "files": [
+      "common/better_pose_ipc.hpp",
+      "common/character_ipc.hpp",
+      "common/character_studio_ipc.hpp",
+      "common/face_presets.hpp",
+      "common/outfit_labels.hpp"
+    ]
+  },
+  "files": {
+    "CameraDirector/camera_path.hpp": "7c01dc1887fd554d3ae0c02ab89579e8321d3caf",
+    "CameraDirector/engine.hpp": "9aae2b225002b34c5a204bf455770209ec27352c",
+    "CameraDirector/file_picker.hpp": "6405147e8b061f8fcc9d0ba54e43bafa4fe0aefc",
+    "CameraDirector/model.hpp": "8775db775fe7312a0b10ac917bd7eb3be834372f",
+    "CameraDirector/native.cpp": "439aa566506e7db28603f50e2752ed99112cee64",
+    "common/better_pose_ipc.hpp": "f00b31b1e6941949a476447d53aa8110ddc0ab23",
+    "common/camera_control.hpp": "aa73842848793f55c22a11f66a44e7c6109f62e6",
+    "common/character_ipc.hpp": "508041870757bac465bb52310c32b975e9c0ad11",
+    "common/character_studio_ipc.hpp": "adb2320e36fcfaa6eb1e33d10e09a27e28e9e315",
+    "common/face_presets.hpp": "a81e89abb0a7f1717ec2584380e009b4416b1c78",
+    "common/outfit_labels.hpp": "0f5b08b7ce73cc1eacf1fee7d0ef710b0471d657"
+  }
+}
