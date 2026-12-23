@@ -47,7 +47,15 @@ cmake --build build --config Release --target duet_stage
 
 GitHub Actions 每周一 UTC 02:23 检查。检测到变化后，使用上游 SDK 编译 Windows x64 Release，通过后创建或更新待审核的 PR。手动运行 **Sync Anomaly dependencies** 可强制验证构建。构建失败时查看 Actions 日志。插件发布与依赖审核分开进行。
 
-## 生成分发包
+## 在 GitHub 发布新版
+
+1. 把待发布的代码合并到 `main`，打开 [Release DuetStage](https://github.com/CCYellowStar2/DuetStage/actions/workflows/release.yml)，点击 **Run workflow**。
+2. 选择 `main`，输入高于当前版本的三段版本号，例如 `1.0.1`。版本号由工作流写入清单、DLL 和订阅源。
+3. 正式发布时保持「仅试运行」未勾选。勾选后只生成测试包，可在本次运行的 Artifacts 下载，保留 7 天。
+
+工作流使用锁定的 Anomaly 提交构建打包工具和插件，校验 ZIP 后创建版本标签和 Release。公网下载校验通过后才更新主分支的 `manifest.json` 和 `pluginmaster.json`。如果上传后中断，且主分支仍在原提交，可重跑原任务复用同一标签和已上传的包。
+
+## 本地生成分发包
 
 使用 PowerShell 7 和从 Anomaly 源码构建的开发工具。
 

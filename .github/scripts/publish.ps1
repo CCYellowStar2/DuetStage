@@ -58,5 +58,5 @@ if ("sha256:$((Get-FileHash $download).Hash)" -ne $asset.digest) {
     throw 'Public download hash mismatch.'
 }
 ./.github/scripts/verify-package.ps1 -Version $Version -Archive $download
-git push origin "refs/tags/$tag:refs/heads/main"
+git push origin "refs/tags/${tag}:refs/heads/main"
 Write-Host "Published $url"
