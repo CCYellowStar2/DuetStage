@@ -54,7 +54,32 @@ jobs:
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          cmake --preset windows-vs2022 -DANOMALY_BUILD_BUILTIN_PLUGINS=OFF -DANOMALY_BUILD_SDK_EXAMPLES=OFF
+          $cmakeArgs = @(
+            '--preset', 'windows-vs2022',
+            '-DANOMALY_BUILD_BUILTIN_PLUGINS=OFF',
+            '-DANOMALY_BUILD_SDK_EXAMPLES=OFF'
+          )
+          $archiveCmake = 'cmake/launcher_archive.cmake'
+          if ((Test-Path $archiveCmake) -and ((Get-Content $archiveCmake -Raw) -match 'URL\s+https://zlib\.net/(zlib-([0-9.]+)\.tar\.gz)\s+URL_HASH\s+SHA256=([0-9a-fA-F]{64})')) {
+            $fileName = $Matches[1]
+            $zlibVer = $Matches[2]
+            $expectedHash = $Matches[3].ToLowerInvariant()
+            $tarPath = Join-Path $env:RUNNER_TEMP $fileName
+            $extractRoot = Join-Path $env:RUNNER_TEMP 'anomaly-zlib'
+            Invoke-WebRequest -Uri "https://github.com/madler/zlib/releases/download/v$zlibVer/$fileName" -OutFile $tarPath
+            $actualHash = (Get-FileHash -Path $tarPath -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actualHash -ne $expectedHash) {
+              throw "zlib SHA256 mismatch: expected $expectedHash, got $actualHash"
+            }
+            New-Item -ItemType Directory -Force -Path $extractRoot | Out-Null
+            tar -xzf $tarPath -C $extractRoot
+            $zlibDir = Join-Path $extractRoot "zlib-$zlibVer"
+            if (!(Test-Path (Join-Path $zlibDir 'CMakeLists.txt'))) {
+              throw "Extracted zlib CMakeLists.txt not found at $zlibDir"
+            }
+            $cmakeArgs += "-DFETCHCONTENT_SOURCE_DIR_ANOMALY_ZLIB=$($zlibDir -replace '\\', '/')"
+          }
+          cmake @cmakeArgs
           cmake --build --preset windows-relwithdebinfo --target anomaly-plugin
       - name: Build, validate and pack
         shell: pwsh
