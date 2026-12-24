@@ -22,13 +22,11 @@
   "dependencies": [
     {
       "id": "anomaly.character-studio",
-      "version": ">=1.0.0",
-      "optional": true
+      "version": ">=1.0.0"
     },
     {
       "id": "anomaly.better-pose",
-      "version": ">=1.0.0",
-      "optional": true
+      "version": ">=1.0.0"
     }
   ],
   "services": [
