@@ -2,7 +2,7 @@
   {
     "Name": "双人舞台",
     "InternalName": "ccyellowstar2.duet-stage",
-    "Version": "1.0.4",
+    "Version": "1.0.5",
     "Author": "CCYellowStar2",
     "Punchline": "双人角色、动作、表情与镜头控制",
     "Description": "需要支持双人舞台 IPC 的 BetterPose 和 CharacterStudio，动作库需另行准备",
@@ -11,7 +11,7 @@
     ],
     "ApiMajor": 1,
     "RepoUrl": "https://github.com/CCYellowStar2/DuetStage",
-    "DownloadLinkInstall": "https://github.com/CCYellowStar2/DuetStage/releases/download/v1.0.4/ccyellowstar2.duet-stage-1.0.4.zip",
-    "DownloadLinkUpdate": "https://github.com/CCYellowStar2/DuetStage/releases/download/v1.0.4/ccyellowstar2.duet-stage-1.0.4.zip"
+    "DownloadLinkInstall": "https://github.com/CCYellowStar2/DuetStage/releases/download/v1.0.5/ccyellowstar2.duet-stage-1.0.5.zip",
+    "DownloadLinkUpdate": "https://github.com/CCYellowStar2/DuetStage/releases/download/v1.0.5/ccyellowstar2.duet-stage-1.0.5.zip"
   }
 ]
